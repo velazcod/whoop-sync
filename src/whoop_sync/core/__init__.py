@@ -1,5 +1,13 @@
 """Core module for whoop-sync."""
 
+from whoop_sync.core.auth import (
+    AuthenticationError,
+    AuthManager,
+    OAuthCallbackError,
+    OAuthServer,
+    OAuthToken,
+    TokenRefreshError,
+)
 from whoop_sync.core.config import Config, get_config
 from whoop_sync.core.models import (
     BodyMeasurement,
@@ -24,6 +32,13 @@ from whoop_sync.core.models import (
 )
 
 __all__ = [
+    # Auth
+    "AuthenticationError",
+    "TokenRefreshError",
+    "OAuthCallbackError",
+    "OAuthToken",
+    "OAuthServer",
+    "AuthManager",
     # Config
     "Config",
     "get_config",
