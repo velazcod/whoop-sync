@@ -5,14 +5,17 @@ enabling offline access and efficient querying of synced data.
 
 Main components:
     - Database: Async database connection and query manager
+    - SyncManager: Orchestrates data sync from API to DB
     - schema: SQL DDL definitions for all tables
 
 Example:
-    from whoop_sync.localdb import Database
+    from whoop_sync.localdb import Database, SyncManager
+    from whoop_sync.core.client import WhoopSyncClient
 
-    async with Database("health.db") as db:
+    async with Database("health.db") as db, WhoopSyncClient() as client:
         await db.initialize()
-        users = await db.fetch_all("SELECT * FROM users")
+        manager = SyncManager(client, db)
+        await manager.sync_recent(days=7)
 """
 
 from whoop_sync.localdb.database import (
@@ -40,6 +43,7 @@ from whoop_sync.localdb.schema import (
     TABLE_USERS,
     TABLE_WORKOUTS,
 )
+from whoop_sync.localdb.sync import MetricType, SyncManager
 
 __all__ = [
     # Database classes
@@ -47,6 +51,9 @@ __all__ = [
     "DatabaseError",
     "DatabaseConnectionError",
     "DatabaseQueryError",
+    # Sync classes
+    "SyncManager",
+    "MetricType",
     # Table names
     "TABLE_USERS",
     "TABLE_BODY_MEASUREMENTS",
