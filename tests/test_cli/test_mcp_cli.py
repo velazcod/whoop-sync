@@ -22,14 +22,14 @@ def mock_config():
     with patch("whoop_sync.cli.mcp_cli.get_config") as mock:
         config = MagicMock()
         config.profile_path = Path("/mock/profile")
-        
+
         # Mock database_path as a Mock object to control exists()
         db_path_mock = MagicMock(spec=Path)
         db_path_mock.exists.return_value = True
         db_path_mock.__str__.return_value = "/mock/profile/health.db"
         # Need to support stat().st_size
         db_path_mock.stat.return_value.st_size = 1024
-        
+
         config.database_path = db_path_mock
         mock.return_value = config
         yield mock
@@ -90,7 +90,7 @@ def test_config_command_with_profile(runner):
 def test_server_command(runner, mock_config, mock_server):
     """Test the server command."""
     result = runner.invoke(main, ["server"])
-    
+
     assert result.exit_code == 0
     mock_config.assert_called_once()
     mock_server.assert_called_once_with(mock_config.return_value.database_path)
@@ -100,9 +100,9 @@ def test_server_command(runner, mock_config, mock_server):
 def test_server_command_no_db(runner, mock_config, mock_server):
     """Test the server command when DB is missing."""
     mock_config.return_value.database_path.exists.return_value = False
-    
+
     result = runner.invoke(main, ["server"])
-    
+
     assert result.exit_code == 1
     assert "Database not found" in result.stderr
     mock_server.assert_not_called()
@@ -112,27 +112,27 @@ def test_info_command(runner, mock_config, mock_database):
     """Test the info command."""
     # Setup mock data
     db_instance = mock_database.return_value
-    
+
     # Mock table_exists calls
     async def side_effect_table_exists(table_name):
         return table_name in ["users", "cycles", "sync_status"]
     db_instance.table_exists.side_effect = side_effect_table_exists
-    
+
     # Mock fetch_value for counts
     db_instance.fetch_value.side_effect = [1, 100]  # users count, cycles count
-    
+
     # Mock fetch_all for sync status
     db_instance.fetch_all.return_value = [
         {"metric_type": "cycle", "last_sync_at": "2023-01-01T12:00:00"}
     ]
-    
+
     # Mock file size
     stat_mock = MagicMock()
     stat_mock.st_size = 1024 * 1024 * 1.5  # 1.5 MB
     mock_config.return_value.database_path.stat.return_value = stat_mock
 
     result = runner.invoke(main, ["info"])
-    
+
     assert result.exit_code == 0
     assert "WHOOP MCP Server Info" in result.output
     assert "1.5 MB" in result.output
@@ -145,9 +145,9 @@ def test_info_command(runner, mock_config, mock_database):
 def test_info_command_no_db(runner, mock_config):
     """Test the info command when DB is missing."""
     mock_config.return_value.database_path.exists.return_value = False
-    
+
     result = runner.invoke(main, ["info"])
-    
+
     assert result.exit_code == 0
     assert "Database file not found" in result.output
 

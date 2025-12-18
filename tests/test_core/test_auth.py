@@ -5,21 +5,17 @@ from __future__ import annotations
 import json
 import threading
 import time
-from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, AsyncIterator
-from unittest.mock import AsyncMock, MagicMock, patch
-from urllib.parse import parse_qs, urlencode, urlparse
+from typing import Any
+from unittest.mock import MagicMock, patch
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 
 from whoop_sync.core.auth import (
-    AUTH_URL,
     DEFAULT_OAUTH_PORT,
     DEFAULT_SCOPES,
-    TOKEN_EXPIRY_BUFFER_SECONDS,
-    TOKEN_URL,
     AuthenticationError,
     AuthManager,
     OAuthCallbackError,
@@ -29,7 +25,6 @@ from whoop_sync.core.auth import (
     _OAuthCallbackHandler,
 )
 from whoop_sync.core.config import Config
-
 
 # =============================================================================
 # Test Helpers
@@ -64,7 +59,7 @@ def create_mock_aiohttp_session(
         async def text(self) -> str:
             return response_text
 
-        async def __aenter__(self) -> "MockResponse":
+        async def __aenter__(self) -> MockResponse:
             return self
 
         async def __aexit__(self, *args: Any) -> None:
@@ -76,7 +71,7 @@ def create_mock_aiohttp_session(
         def post(self, url: str, **kwargs: Any) -> MockResponse:
             return MockResponse()
 
-        async def __aenter__(self) -> "MockSession":
+        async def __aenter__(self) -> MockSession:
             return self
 
         async def __aexit__(self, *args: Any) -> None:

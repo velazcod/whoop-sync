@@ -6,7 +6,7 @@ based on the official WHOOP API documentation sample responses.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 
 import pytest
 from pydantic import ValidationError

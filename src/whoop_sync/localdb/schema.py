@@ -139,7 +139,7 @@ ON recoveries(sleep_id);
 CREATE_SLEEPS_TABLE = """
 CREATE TABLE IF NOT EXISTS sleeps (
     id TEXT PRIMARY KEY,
-    cycle_id INTEGER NOT NULL,
+    cycle_id INTEGER,
     v1_id INTEGER NOT NULL,
     user_id INTEGER NOT NULL,
     created_at TIMESTAMP NOT NULL,

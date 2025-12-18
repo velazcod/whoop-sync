@@ -17,9 +17,6 @@ from pathlib import Path
 import pytest
 
 from whoop_sync.localdb import (
-    Database,
-    DatabaseConnectionError,
-    DatabaseQueryError,
     TABLE_BODY_MEASUREMENTS,
     TABLE_CYCLES,
     TABLE_RECOVERIES,
@@ -27,6 +24,8 @@ from whoop_sync.localdb import (
     TABLE_SYNC_STATUS,
     TABLE_USERS,
     TABLE_WORKOUTS,
+    Database,
+    DatabaseConnectionError,
 )
 from whoop_sync.localdb.schema import METRIC_TYPE_CYCLE, METRIC_TYPE_SLEEP
 

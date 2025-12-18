@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import tempfile
+from collections.abc import AsyncGenerator
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import AsyncGenerator
 
 import pytest
 
@@ -26,26 +26,26 @@ async def initialized_db() -> AsyncGenerator[Database, None]:
     """Create and initialize a database for testing with sample data."""
     with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
         db_path = Path(f.name)
-    
+
     db = Database(db_path)
     await db.connect()
     await db.initialize()
-    
+
     # Insert sample data
     # Users
     await db.execute(
         "INSERT INTO users (user_id, email, first_name, last_name) VALUES (?, ?, ?, ?)",
         (1, "test@example.com", "Test", "User"),
     )
-    
+
     today = datetime.now(timezone.utc)
-    
+
     # Cycles & Recoveries (7 days)
     for i in range(7):
         date = today - timedelta(days=i)
         date_str = date.isoformat()
         cycle_id = 100 + i
-        
+
         await db.execute(
             """
             INSERT INTO cycles (id, user_id, created_at, updated_at, start, end, timezone_offset, score_state, strain) 
@@ -53,7 +53,7 @@ async def initialized_db() -> AsyncGenerator[Database, None]:
             """,
             (cycle_id, 1, date_str, date_str, date_str, date_str, "+00:00", "SCORED", 10.0 + i),
         )
-        
+
         await db.execute(
             """
             INSERT INTO recoveries (cycle_id, sleep_id, user_id, created_at, updated_at, score_state, recovery_score, resting_heart_rate, hrv_rmssd_milli)
@@ -66,7 +66,7 @@ async def initialized_db() -> AsyncGenerator[Database, None]:
     for i in range(7):
         date = today - timedelta(days=i)
         date_str = date.isoformat()
-        
+
         await db.execute(
             """
             INSERT INTO sleeps (id, cycle_id, v1_id, user_id, created_at, updated_at, start, end, timezone_offset, nap, score_state, 
@@ -104,11 +104,11 @@ async def initialized_db() -> AsyncGenerator[Database, None]:
         """,
         ("cycle-1", 2003, 1, two_days_ago, two_days_ago, two_days_ago, two_days_ago, "+00:00", 1, "Cycling", "SCORED", 15.0, 800, 130),
     )
-    
+
     await db.commit()
-    
+
     yield db
-    
+
     await db.close()
     db_path.unlink()
 

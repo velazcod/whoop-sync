@@ -244,7 +244,7 @@ class Sleep(BaseModel):
 
     Attributes:
         id: Unique sleep identifier (UUID string).
-        cycle_id: ID of the associated cycle.
+        cycle_id: ID of the associated cycle (None if not available from API).
         v1_id: Legacy V1 activity ID.
         user_id: ID of the user.
         created_at: When the sleep record was created.
@@ -258,7 +258,7 @@ class Sleep(BaseModel):
     """
 
     id: str
-    cycle_id: int
+    cycle_id: int | None = None
     v1_id: int
     user_id: int
     created_at: datetime

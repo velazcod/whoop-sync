@@ -141,7 +141,7 @@ class Database:
             self._connection = None
             logger.info("Database connection closed")
 
-    async def __aenter__(self) -> "Database":
+    async def __aenter__(self) -> Database:
         """Async context manager entry."""
         await self.connect()
         return self

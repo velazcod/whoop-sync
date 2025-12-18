@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID
 
@@ -12,8 +11,6 @@ import pytest
 
 from whoop_sync.core.auth import OAuthToken
 from whoop_sync.core.client import (
-    APIError,
-    ClientError,
     NotAuthenticatedError,
     WhoopSyncClient,
     _convert_cycle_score,
@@ -26,20 +23,12 @@ from whoop_sync.core.config import Config
 from whoop_sync.core.models import (
     BodyMeasurement,
     Cycle,
-    CycleScore,
     Recovery,
-    RecoveryScore,
     ScoreState,
     Sleep,
-    SleepNeeded,
-    SleepScore,
-    SleepStageSummary,
     UserProfile,
     Workout,
-    WorkoutScore,
-    ZoneDurations,
 )
-
 
 # =============================================================================
 # Test Fixtures
@@ -73,7 +62,7 @@ def valid_token(tmp_path: Path) -> OAuthToken:
 def mock_whoopy_client() -> MagicMock:
     """Create a mock WhoopClient."""
     mock = MagicMock()
-    
+
     # Mock user handler
     mock.user.get_profile.return_value = MagicMock(
         user_id=12345,
@@ -86,7 +75,7 @@ def mock_whoopy_client() -> MagicMock:
         weight_kilogram=70.0,
         max_heart_rate=190,
     )
-    
+
     return mock
 
 
@@ -139,9 +128,9 @@ class TestCycleScoreConversion:
             average_heart_rate=75,
             max_heart_rate=165,
         )
-        
+
         result = _convert_cycle_score(mock_score)
-        
+
         assert result is not None
         assert result.strain == 15.5
         assert result.kilojoule == 2500.0
@@ -166,9 +155,9 @@ class TestRecoveryScoreConversion:
             spo2_percentage=98.5,
             skin_temp_celsius=36.2,
         )
-        
+
         result = _convert_recovery_score(mock_score)
-        
+
         assert result is not None
         assert result.user_calibrating is False
         assert result.recovery_score == 85
@@ -197,14 +186,14 @@ class TestSleepScoreConversion:
             sleep_cycle_count=5,
             disturbance_count=2,
         )
-        
+
         mock_sleep_needed = MagicMock(
             baseline_milli=28800000,
             need_from_sleep_debt_milli=1800000,
             need_from_recent_strain_milli=900000,
             need_from_recent_nap_milli=-1800000,
         )
-        
+
         mock_score = MagicMock(
             stage_summary=mock_stage_summary,
             sleep_needed=mock_sleep_needed,
@@ -213,9 +202,9 @@ class TestSleepScoreConversion:
             sleep_consistency_percentage=88.0,
             sleep_efficiency_percentage=92.0,
         )
-        
+
         result = _convert_sleep_score(mock_score)
-        
+
         assert result is not None
         assert result.stage_summary.total_in_bed_time_milli == 28800000
         assert result.stage_summary.sleep_cycle_count == 5
@@ -241,7 +230,7 @@ class TestWorkoutScoreConversion:
             zone_four_milli=600000,
             zone_five_milli=300000,
         )
-        
+
         mock_score = MagicMock(
             strain=12.5,
             average_heart_rate=145,
@@ -253,9 +242,9 @@ class TestWorkoutScoreConversion:
             altitude_change_meter=50.0,
             zone_durations=mock_zone_durations,
         )
-        
+
         result = _convert_workout_score(mock_score)
-        
+
         assert result is not None
         assert result.strain == 12.5
         assert result.average_heart_rate == 145
@@ -274,7 +263,7 @@ class TestWhoopSyncClientInit:
     def test_init_with_config(self, config: Config) -> None:
         """Test initialization with config."""
         client = WhoopSyncClient(config=config)
-        
+
         assert client.config == config
         assert client.auth_manager is not None
 
@@ -285,15 +274,15 @@ class TestWhoopSyncClientInit:
         config_file.write_text(
             '{"client_id": "test_id", "client_secret": "test_secret"}'
         )
-        
+
         client = WhoopSyncClient(profile_path=tmp_path)
-        
+
         assert client.config.profile_path == tmp_path
 
     def test_init_without_credentials_raises_error(self, tmp_path: Path) -> None:
         """Test initialization without credentials raises ValueError."""
         config = Config(profile_path=tmp_path)
-        
+
         with pytest.raises(ValueError, match="OAuth credentials required"):
             WhoopSyncClient(config=config)
 
@@ -316,7 +305,7 @@ class TestWhoopSyncClientAuth:
     async def test_ensure_client_no_token_raises_error(self, config: Config) -> None:
         """Test _ensure_client raises NotAuthenticatedError when no token."""
         client = WhoopSyncClient(config=config)
-        
+
         with pytest.raises(NotAuthenticatedError, match="No authentication token"):
             await client._ensure_client()
 
@@ -327,14 +316,14 @@ class TestWhoopSyncClientAuth:
         """Test _ensure_client initializes client with valid token."""
         # Save token to config path
         valid_token.save(config.token_file)
-        
+
         client = WhoopSyncClient(config=config)
-        
+
         with patch("whoop_sync.core.client.WhoopClient") as mock_whoopy:
             mock_whoopy.from_token.return_value = MagicMock()
-            
+
             result = await client._ensure_client()
-            
+
             mock_whoopy.from_token.assert_called_once()
             assert result is not None
 
@@ -343,15 +332,15 @@ class TestWhoopSyncClientAuth:
     ) -> None:
         """Test is_authenticated returns True when token exists."""
         valid_token.save(config.token_file)
-        
+
         client = WhoopSyncClient(config=config)
-        
+
         assert client.is_authenticated is True
 
     def test_is_authenticated_false_when_no_token(self, config: Config) -> None:
         """Test is_authenticated returns False when no token."""
         client = WhoopSyncClient(config=config)
-        
+
         assert client.is_authenticated is False
 
 
@@ -369,14 +358,14 @@ class TestWhoopSyncClientContextManager:
     ) -> None:
         """Test context manager closes client on exit."""
         valid_token.save(config.token_file)
-        
+
         with patch("whoop_sync.core.client.WhoopClient") as mock_whoopy:
             mock_client = MagicMock()
             mock_whoopy.from_token.return_value = mock_client
-            
+
             async with WhoopSyncClient(config=config) as client:
                 assert client._client is not None
-            
+
             mock_client.close.assert_called_once()
 
 
@@ -406,12 +395,12 @@ class TestWhoopSyncClientAPIMethods:
             first_name="Test",
             last_name="User",
         )
-        
+
         with patch("whoop_sync.core.client.WhoopClient") as mock_whoopy:
             mock_whoopy.from_token.return_value = mock_whoopy_client
-            
+
             profile = await authenticated_client.get_profile()
-            
+
             assert isinstance(profile, UserProfile)
             assert profile.user_id == 12345
             assert profile.email == "test@example.com"
@@ -429,12 +418,12 @@ class TestWhoopSyncClientAPIMethods:
             weight_kilogram=70.0,
             max_heart_rate=190,
         )
-        
+
         with patch("whoop_sync.core.client.WhoopClient") as mock_whoopy:
             mock_whoopy.from_token.return_value = mock_whoopy_client
-            
+
             measurement = await authenticated_client.get_body_measurement()
-            
+
             assert isinstance(measurement, BodyMeasurement)
             assert measurement.height_meter == 1.75
             assert measurement.weight_kilogram == 70.0
@@ -459,18 +448,18 @@ class TestWhoopSyncClientAPIMethods:
                 max_heart_rate=160,
             ),
         )
-        
+
         mock_whoopy_client = MagicMock()
         mock_whoopy_client.cycles.get_all.return_value = [mock_cycle]
-        
+
         with patch("whoop_sync.core.client.WhoopClient") as mock_whoopy:
             mock_whoopy.from_token.return_value = mock_whoopy_client
-            
+
             cycles = await authenticated_client.get_cycles(
                 start="2024-01-01",
                 end="2024-01-31",
             )
-            
+
             assert len(cycles) == 1
             assert isinstance(cycles[0], Cycle)
             assert cycles[0].id == 1001
@@ -499,15 +488,15 @@ class TestWhoopSyncClientAPIMethods:
                 skin_temp_celsius=None,
             ),
         )
-        
+
         mock_whoopy_client = MagicMock()
         mock_whoopy_client.recovery.get_all.return_value = [mock_recovery]
-        
+
         with patch("whoop_sync.core.client.WhoopClient") as mock_whoopy:
             mock_whoopy.from_token.return_value = mock_whoopy_client
-            
+
             recoveries = await authenticated_client.get_recoveries()
-            
+
             assert len(recoveries) == 1
             assert isinstance(recoveries[0], Recovery)
             assert recoveries[0].cycle_id == 1001
@@ -528,14 +517,14 @@ class TestWhoopSyncClientAPIMethods:
             sleep_cycle_count=5,
             disturbance_count=2,
         )
-        
+
         mock_sleep_needed = MagicMock(
             baseline_milli=28800000,
             need_from_sleep_debt_milli=1800000,
             need_from_recent_strain_milli=900000,
             need_from_recent_nap_milli=0,
         )
-        
+
         mock_sleep = MagicMock(
             id=UUID("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
             v1_id=99999,
@@ -556,15 +545,15 @@ class TestWhoopSyncClientAPIMethods:
                 sleep_efficiency_percentage=92.0,
             ),
         )
-        
+
         mock_whoopy_client = MagicMock()
         mock_whoopy_client.sleep.get_all.return_value = [mock_sleep]
-        
+
         with patch("whoop_sync.core.client.WhoopClient") as mock_whoopy:
             mock_whoopy.from_token.return_value = mock_whoopy_client
-            
+
             sleeps = await authenticated_client.get_sleeps()
-            
+
             assert len(sleeps) == 1
             assert isinstance(sleeps[0], Sleep)
             assert sleeps[0].id == "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
@@ -583,7 +572,7 @@ class TestWhoopSyncClientAPIMethods:
             zone_four_milli=600000,
             zone_five_milli=300000,
         )
-        
+
         mock_workout = MagicMock(
             id=UUID("11111111-2222-3333-4444-555555555555"),
             v1_id=88888,
@@ -608,15 +597,15 @@ class TestWhoopSyncClientAPIMethods:
                 zone_durations=mock_zone_durations,
             ),
         )
-        
+
         mock_whoopy_client = MagicMock()
         mock_whoopy_client.workouts.get_all.return_value = [mock_workout]
-        
+
         with patch("whoop_sync.core.client.WhoopClient") as mock_whoopy:
             mock_whoopy.from_token.return_value = mock_whoopy_client
-            
+
             workouts = await authenticated_client.get_workouts()
-            
+
             assert len(workouts) == 1
             assert isinstance(workouts[0], Workout)
             assert workouts[0].id == "11111111-2222-3333-4444-555555555555"
@@ -639,10 +628,10 @@ class TestWhoopSyncClientTokenRefresh:
     ) -> None:
         """Test automatic token refresh on TokenExpiredError."""
         from whoopy.exceptions import TokenExpiredError
-        
+
         valid_token.save(config.token_file)
         client = WhoopSyncClient(config=config)
-        
+
         # First call raises TokenExpiredError, second succeeds
         mock_whoopy_client = MagicMock()
         mock_whoopy_client.user.get_profile.side_effect = [
@@ -655,24 +644,24 @@ class TestWhoopSyncClientTokenRefresh:
             ),
         ]
         mock_whoopy_client.close = MagicMock()
-        
+
         refreshed_token = OAuthToken(
             access_token="refreshed_access_token",
             refresh_token="refreshed_refresh_token",
             expires_in=3600,
             created_at=datetime.now(timezone.utc),
         )
-        
+
         with patch("whoop_sync.core.client.WhoopClient") as mock_whoopy:
             mock_whoopy.from_token.return_value = mock_whoopy_client
-            
+
             with patch.object(
                 client.auth_manager, "refresh_token", new_callable=AsyncMock
             ) as mock_refresh:
                 mock_refresh.return_value = refreshed_token
-                
+
                 profile = await client.get_profile()
-                
+
                 assert profile.user_id == 12345
                 mock_refresh.assert_called_once()
 
@@ -682,7 +671,7 @@ class TestWhoopSyncClientTokenRefresh:
     ) -> None:
         """Test _handle_token_refresh raises NotAuthenticatedError when no token."""
         client = WhoopSyncClient(config=config)
-        
+
         with pytest.raises(NotAuthenticatedError, match="No token to refresh"):
             await client._handle_token_refresh()
 
@@ -702,9 +691,9 @@ class TestWhoopSyncClientTokenInfo:
         """Test get_token_info returns token information."""
         valid_token.save(config.token_file)
         client = WhoopSyncClient(config=config)
-        
+
         info = await client.get_token_info()
-        
+
         assert info["is_expired"] is False
         assert info["expires_at"] is not None
         assert "offline" in str(info["scopes"])
@@ -713,9 +702,9 @@ class TestWhoopSyncClientTokenInfo:
     async def test_get_token_info_without_token(self, config: Config) -> None:
         """Test get_token_info returns None values when no token."""
         client = WhoopSyncClient(config=config)
-        
+
         info = await client.get_token_info()
-        
+
         assert info["is_expired"] is True
         assert info["expires_at"] is None
         assert info["scopes"] is None

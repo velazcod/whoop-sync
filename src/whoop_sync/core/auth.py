@@ -11,7 +11,6 @@ Components:
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 import threading
@@ -683,7 +682,7 @@ class AuthManager:
 
             if open_browser:
                 logger.info("Opening browser for WHOOP authorization...")
-                print(f"\nOpening browser for WHOOP authorization...")
+                print("\nOpening browser for WHOOP authorization...")
                 print(f"If the browser doesn't open, visit: {auth_url}\n")
                 webbrowser.open(auth_url)
             else:

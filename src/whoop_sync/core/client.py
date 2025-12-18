@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from whoopy import WhoopClient
-from whoopy.exceptions import TokenExpiredError
+from whoopy.exceptions import ResourceNotFoundError, TokenExpiredError
 
 from whoop_sync.core.auth import AuthManager, OAuthToken, TokenRefreshError
 from whoop_sync.core.config import Config, get_config
@@ -78,8 +78,14 @@ class APIError(ClientError):
 # =============================================================================
 
 
-def _convert_score_state(state: str) -> ScoreState:
-    """Convert whoopy score state string to our ScoreState enum."""
+def _convert_score_state(state: object) -> ScoreState:
+    """Convert whoopy score state to our ScoreState enum.
+    
+    Handles both string values and enum objects from whoopy.
+    """
+    # Handle enum objects (extract .value if present)
+    state_str: str = state.value if hasattr(state, "value") else str(state)  # type: ignore[union-attr]
+
     # whoopy uses PENDING_SCORE, we use PENDING
     state_map = {
         "SCORED": ScoreState.SCORED,
@@ -87,7 +93,7 @@ def _convert_score_state(state: str) -> ScoreState:
         "PENDING": ScoreState.PENDING,
         "UNSCORABLE": ScoreState.UNSCORABLE,
     }
-    return state_map.get(state, ScoreState.PENDING)
+    return state_map.get(state_str, ScoreState.PENDING)
 
 
 def _convert_cycle_score(score: object | None) -> CycleScore | None:
@@ -451,6 +457,10 @@ class WhoopSyncClient:
                 end=end,
                 max_records=limit,
             )
+        except ResourceNotFoundError:
+            # No cycle data available for the date range
+            logger.debug("No cycle data found")
+            return []
 
         return [
             Cycle(
@@ -461,7 +471,7 @@ class WhoopSyncClient:
                 start=c.start,
                 end=c.end,
                 timezone_offset=c.timezone_offset,
-                score_state=_convert_score_state(c.score_state.value),
+                score_state=_convert_score_state(c.score_state),
                 score=_convert_cycle_score(c.score),
             )
             for c in whoopy_cycles
@@ -507,6 +517,10 @@ class WhoopSyncClient:
                 end=end,
                 max_records=limit,
             )
+        except ResourceNotFoundError:
+            # No recovery data available
+            logger.debug("No recovery data found")
+            return []
 
         return [
             Recovery(
@@ -515,7 +529,7 @@ class WhoopSyncClient:
                 user_id=r.user_id,
                 created_at=r.created_at,
                 updated_at=r.updated_at,
-                score_state=_convert_score_state(r.score_state.value),
+                score_state=_convert_score_state(r.score_state),
                 score=_convert_recovery_score(r.score),
             )
             for r in whoopy_recoveries
@@ -565,11 +579,15 @@ class WhoopSyncClient:
                 end=end,
                 max_records=limit,
             )
+        except ResourceNotFoundError:
+            # No sleep data available for the date range
+            logger.debug("No sleep data found")
+            return []
 
         return [
             Sleep(
                 id=str(s.id),
-                cycle_id=0,  # Not available from whoopy sleep endpoint
+                cycle_id=None,  # Not available from whoopy sleep endpoint
                 v1_id=s.v1_id or 0,
                 user_id=s.user_id,
                 created_at=s.created_at,
@@ -578,7 +596,7 @@ class WhoopSyncClient:
                 end=s.end,
                 timezone_offset=s.timezone_offset,
                 nap=s.nap,
-                score_state=_convert_score_state(s.score_state.value),
+                score_state=_convert_score_state(s.score_state),
                 score=_convert_sleep_score(s.score),
             )
             for s in whoopy_sleeps
@@ -617,7 +635,7 @@ class WhoopSyncClient:
             end=whoopy_sleep.end,
             timezone_offset=whoopy_sleep.timezone_offset,
             nap=whoopy_sleep.nap,
-            score_state=_convert_score_state(whoopy_sleep.score_state.value),
+            score_state=_convert_score_state(whoopy_sleep.score_state),
             score=_convert_sleep_score(whoopy_sleep.score),
         )
 
@@ -661,6 +679,10 @@ class WhoopSyncClient:
                 end=end,
                 max_records=limit,
             )
+        except ResourceNotFoundError:
+            # No workout data available for the date range
+            logger.debug("No workout data found")
+            return []
 
         return [
             Workout(
@@ -674,7 +696,7 @@ class WhoopSyncClient:
                 timezone_offset=w.timezone_offset,
                 sport_id=w.sport_id or 0,
                 sport_name=w.sport_name,
-                score_state=_convert_score_state(w.score_state.value),
+                score_state=_convert_score_state(w.score_state),
                 score=_convert_workout_score(w.score),
             )
             for w in whoopy_workouts
