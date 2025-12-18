@@ -21,6 +21,7 @@ from mcp.types import (
 )
 
 from whoop_sync.localdb.database import Database
+from whoop_sync.mcp.tools import register_all_tools
 
 logger = logging.getLogger(__name__)
 
@@ -49,8 +50,8 @@ class WhoopMCPServer:
         # Register internal handlers
         self._setup_handlers()
 
-        # Register default tools
-        self._register_default_tools()
+        # Register tools
+        register_all_tools(self)
 
     def _setup_handlers(self) -> None:
         """Set up MCP request handlers."""
@@ -127,27 +128,6 @@ class WhoopMCPServer:
             "handler": handler,
         }
         logger.debug(f"Registered tool: {name}")
-
-    def _register_default_tools(self) -> None:
-        """Register built-in default tools."""
-
-        async def get_database_schema(db: Database) -> str:
-            """Get the database schema information."""
-            tables = await db.fetch_all(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
-            )
-            table_names = [t["name"] for t in tables]
-            return f"Database contains tables: {', '.join(table_names)}"
-
-        self.register_tool(
-            name="get_database_schema",
-            description="Get information about the database schema and tables.",
-            input_schema={
-                "type": "object",
-                "properties": {},
-            },
-            handler=get_database_schema,
-        )
 
     async def run(self) -> None:
         """Start the MCP server using stdio transport.

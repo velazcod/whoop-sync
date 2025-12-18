@@ -47,12 +47,18 @@ async def test_get_database_schema_handler(server):
         {"name": "users"},
         {"name": "sleeps"}
     ]
+    # Mock get_table_info response
+    mock_db.get_table_info.return_value = [
+        {"name": "id", "type": "INTEGER", "notnull": 1, "pk": 1},
+        {"name": "data", "type": "TEXT", "notnull": 0, "pk": 0}
+    ]
     
     result = await handler(mock_db)
     
     assert "users" in result
     assert "sleeps" in result
-    assert "Database contains tables:" in result
+    assert "Database Schema" in result
+    assert "id: INTEGER" in result
 
 @pytest.mark.asyncio
 async def test_call_tool_integration(server):
