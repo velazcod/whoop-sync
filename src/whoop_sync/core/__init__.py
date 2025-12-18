@@ -8,6 +8,12 @@ from whoop_sync.core.auth import (
     OAuthToken,
     TokenRefreshError,
 )
+from whoop_sync.core.client import (
+    APIError,
+    ClientError,
+    NotAuthenticatedError,
+    WhoopSyncClient,
+)
 from whoop_sync.core.config import Config, get_config
 from whoop_sync.core.models import (
     BodyMeasurement,
@@ -39,6 +45,11 @@ __all__ = [
     "OAuthToken",
     "OAuthServer",
     "AuthManager",
+    # Client
+    "ClientError",
+    "NotAuthenticatedError",
+    "APIError",
+    "WhoopSyncClient",
     # Config
     "Config",
     "get_config",
